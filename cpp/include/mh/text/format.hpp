@@ -5,11 +5,12 @@
 #define MH_FORMATTER_STL 2
 
 // The build system may pre-define MH_FORMATTER to force a backend (the mh-stuff
-// CMake target does this with MH_FORMATTER_NONE when fmt's headers are visible
-// but the compiled fmt library is not linkable with the chosen toolchain, e.g.
-// a libstdc++-built distro libfmt while building with clang + libc++).
-// __has_include only proves the headers are reachable, not that libfmt's
-// compiled symbols will resolve at link time, so an explicit decision wins.
+// CMake target does this with MH_FORMATTER_NONE when fmt's headers are
+// visible. However, the compiled fmt library is not linkable with the chosen
+// toolchain, e.g. a libstdc++-built distro libfmt while building with clang +
+// libc++). __has_include only proves the headers are reachable, not that
+// libfmt's compiled symbols will resolve at link time, so an explicit decision
+// wins.
 #ifndef MH_FORMATTER
 	#if __has_include(<fmt/format.h>)
 		#define MH_FORMATTER MH_FORMATTER_FMTLIB
@@ -166,8 +167,8 @@ namespace mh
 	// format/format_to/format_to_container/format_to_n check literal format
 	// strings against the argument types at compile time. A format string only
 	// known at runtime must be explicitly wrapped: mh::format(mh::runtime(str),
-	// args...) - or use vformat/try_format/try_vformat, which are runtime-
-	// checked by design.
+	// args...). It use vformat/try_format/try_vformat, which are
+	// runtime-checked by design.
 	template<typename... TArgs,
 		typename = std::enable_if_t<detail::format_hpp::check_type<TArgs...>()>>
 		inline auto format(detail::format_hpp::format_string_t<TArgs...> fmtStr, TArgs&&... args) ->
@@ -199,10 +200,11 @@ namespace mh
 		return detail::format_hpp::fmtns::format_to(std::forward<TOutputIt>(outputIt), std::move(fmtStr), std::forward<TArgs>(args)...);
 	}
 
-	// The wide overloads of format_to/format_to_n delegate through the untyped
-	// vformat* layer because the shape of the backend's typed wide overloads
-	// varies across supported backend versions; the compile-time check already
-	// happened while constructing the wformat_string_t parameter.
+	// Consider the wide overloads of format_to/format_to_n delegate through
+	// the untyped vformat* layer because the shape of the backend's typed wide
+	// overloads. Those overloads varies across supported backend versions, the
+	// compile-time check already happened while constructing the
+	// wformat_string_t parameter.
 	template<typename TOutputIt, typename... TArgs,
 		typename = std::enable_if_t<detail::format_hpp::check_type<TArgs...>()>>
 		inline auto format_to(TOutputIt&& outputIt, detail::format_hpp::wformat_string_t<TArgs...> fmtStr, TArgs&&... args) ->

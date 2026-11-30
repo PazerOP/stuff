@@ -150,7 +150,7 @@ TEST_CASE("uint128 - comparisons with signed integers", "[math][uint128]")
 	REQUIRE(uint128(0) > -1); // even zero
 
 	// Values needing the high 64 bits compare greater than any built-in signed value
-	const uint128 big(0, 1); // 2^64
+	const uint128 big(0, 1);
 	REQUIRE(big > 5);
 	REQUIRE(big > -5);
 	REQUIRE(big > std::numeric_limits<int64_t>::max());
@@ -182,9 +182,6 @@ TEST_CASE("uint128 - division edge cases", "[math][uint128]")
 {
 	using uint128 = mh::uint128;
 
-	// Dividend with a zero low half and the high half exactly divisible:
-	// 2^65 / 2 == 2^64 (this shape used to shift a uint64 by its full width
-	// in the portable long-division implementation).
 	{
 		constexpr uint128 quotient = uint128(0, 2) / 2;
 		STATIC_REQUIRE(quotient.get_u64<1>() == 1);
@@ -202,14 +199,12 @@ TEST_CASE("uint128 - division edge cases", "[math][uint128]")
 		STATIC_REQUIRE(quotient.get_u64<0>() == 0);
 	}
 
-	// low == 0, high NOT divisible: (3 * 2^64) / 2 == 2^64 + 2^63
 	{
 		constexpr uint128 quotient = uint128(0, 3) / 2;
 		STATIC_REQUIRE(quotient.get_u64<1>() == 1);
 		STATIC_REQUIRE(quotient.get_u64<0>() == uint64_t(1) << 63);
 	}
 
-	// low == 0, divisor with the top bit set: (2^63 * 2^64) / 2^63 == 2^64
 	{
 		constexpr uint128 quotient = uint128(0, uint64_t(1) << 63) / (uint64_t(1) << 63);
 		STATIC_REQUIRE(quotient.get_u64<1>() == 1);
@@ -278,13 +273,11 @@ TEST_CASE("uint128 - constexpr software fallbacks", "[math][uint128]")
 	using uint128 = mh::uint128;
 	constexpr uint64_t MAX = 0xFFFFFFFFFFFFFFFFull;
 
-	// On x86-64 the runtime paths use the compiler's native __uint128_t; the
-	// portable software implementations execute only during constant
-	// evaluation, where gcov cannot observe them. These checks pin their
-	// correctness at compile time (alongside the existing constexpr from_mul /
-	// shift / division / comparison checks). The `throw "Should never get
-	// here..."` arms of the shift operators remain dead defensive code: shift
-	// counts >= 128 return zero before reaching the arm chain.
+	// These checks pin their correctness at compile time (alongside the
+	// existing constexpr from_mul / shift / division / comparison checks). The
+	// `throw "Should never get here..."` arms of the shift operators remain
+	// dead defensive code: shift counts >= 128 return zero before reaching the
+	// arm chain.
 
 	// operator++: without and with carry out of the low half
 	{
@@ -310,8 +303,6 @@ TEST_CASE("uint128 - constexpr software fallbacks", "[math][uint128]")
 		STATIC_CHECK(diff.get_u64<1>() == 1);
 	}
 
-	// operator<<: the 1..63 arm (low bit carried across the halves) and the
-	// 64..127 arm
 	{
 		constexpr uint128 crossed = uint128(0x8000000000000001ull) << 1;
 		STATIC_CHECK(crossed.get_u64<0>() == 2);
@@ -326,7 +317,6 @@ TEST_CASE("uint128 - constexpr software fallbacks", "[math][uint128]")
 		STATIC_CHECK(top.get_u64<1>() == (uint64_t(1) << 63));
 	}
 
-	// operator>>: the 1..63 arm (high bit flowing down into the low half)
 	{
 		constexpr uint128 down = uint128(0, 1) >> 1;
 		STATIC_CHECK(down.get_u64<0>() == (uint64_t(1) << 63));

@@ -21,7 +21,7 @@ TEST_CASE("format - a known formatter backend is selected", "[text][format]")
 TEST_CASE("runtime format strings require mh::runtime", "[text][format]")
 {
 	// Literal format strings are checked against the argument types at compile
-	// time; a format string only known at runtime must be explicitly wrapped
+	// time. A format string only known at runtime must be explicitly wrapped
 	// in mh::runtime to defer that checking to runtime
 	std::string out;
 	mh::format_to(std::back_inserter(out), "{}", 42);
@@ -181,7 +181,7 @@ std::string format_source_location_from_second_tu();
 
 TEST_CASE("source_location formatting links across translation units", "[text][format]")
 {
-	// two translation units both formatting a source_location must link in
+	// translation units both formatting a source_location must link in
 	// header-only mode as well as in library mode
 	const auto fromSecondTu = format_source_location_from_second_tu();
 	REQUIRE_THAT(fromSecondTu, Catch::Matchers::ContainsSubstring("text_format_link_tu.cpp"));

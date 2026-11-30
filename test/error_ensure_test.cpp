@@ -1,4 +1,4 @@
-// The header must be usable standalone: it has to provide its own MH_STUFF_API
+// The header must be usable standalone. It has to provide its own MH_STUFF_API
 // fallback even when the build system's definition is not in effect.
 #ifdef MH_STUFF_API
 #undef MH_STUFF_API
@@ -83,7 +83,7 @@ TEST_CASE("ensure - checked implementation does not steal from lvalue arguments"
 
 #if defined(__GNUC__)
 	// The designated initializer inside the macro leaves the base subobject
-	// without an explicit initializer; that pre-existing -Wextra warning is
+	// without an explicit initializer. That pre-existing -Wextra warning is
 	// unrelated to the forwarding behavior verified here.
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
@@ -152,7 +152,6 @@ TEST_CASE("ensure - failing check reports to stderr and passes the value through
 	const std::string output = capture.str();
 	CHECK(output.find("mh_ensure failed: zero") != std::string::npos);
 
-	// details labels are right-justified to the width of "message" (7)
 	CHECK(output.find("\n\t     in :  ") != std::string::npos);
 	CHECK(output.find("\n\t     at :  ") != std::string::npos);
 	CHECK(output.find("error_ensure_test") != std::string::npos); // file name in the "at" line

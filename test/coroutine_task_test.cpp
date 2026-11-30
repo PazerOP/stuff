@@ -19,6 +19,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <Windows.h>
+#include "last_include.hpp"
 #endif
 
 using namespace std::chrono_literals;
@@ -234,7 +235,7 @@ namespace
 TEST_CASE("task - self-assignment keeps the task alive")
 {
 	// regression: self copy-assignment used to call release() first, which
-	// dropped the last reference and destroyed the live state before copying
+	// dropped the last reference. It destroyed the live state before copying
 	// the (now nulled) handle from itself.
 	mh::task<int> t = make_ready_coroutine_task(7);
 	t.wait();
@@ -255,7 +256,7 @@ TEST_CASE("task - self-assignment keeps the task alive")
 TEST_CASE("task - moved-from tasks are empty")
 {
 	// regression: a user-provided (empty) destructor suppressed task's implicit
-	// move operations, so every "move" was actually a refcount copy and the
+	// move operations. Every "move" was actually a refcount copy and the
 	// moved-from task stayed attached to the shared state.
 	mh::task<int> t1 = make_ready_coroutine_task(7);
 	t1.wait();
@@ -336,7 +337,7 @@ TEST_CASE("task - take_value hands out the value and invalidates the state")
 	mh::detail::promise<int>* promise = new mh::detail::promise<int>();
 	mh::task<int> t(promise);
 
-	REQUIRE(t.state() == mh::task_state::running); // no value yet
+	REQUIRE(t.state() == mh::task_state::running);
 	promise->return_value(29);
 	REQUIRE(t.state() == mh::task_state::value);
 
@@ -565,7 +566,7 @@ TEST_CASE("task - co_await on a successful void task resumes normally")
 TEST_CASE("task - awaiter interface handles already-ready states directly")
 {
 	// The compiler skips await_suspend() when await_ready() returns true, but
-	// is_ready() can also flip between those two calls; await_suspend must
+	// is_ready() can also flip between those calls. await_suspend must
 	// re-check and refuse the suspension for a ready task.
 	mh::task<int> t = make_ready_coroutine_task(3);
 	t.wait();
@@ -605,15 +606,15 @@ TEST_CASE("task - make_ready_task with a throwing constructor does not leak")
 
 TEST_CASE("task - cross-thread completion and abandonment stress")
 {
-	// regression: the coroutine frame used to be destroyed by the thread that
-	// dropped the last task reference while the completing thread was still
-	// inside resume() (use-after-free), and is_ready() used to read the result
-	// state without synchronization. This test drives exactly that scenario;
-	// the races themselves are caught by running it under Thread/AddressSanitizer,
-	// which is done out-of-band / in sanitizer CI runs.
+	// regression. This covers the coroutine frame used to be destroyed by the
+	// thread that dropped the last task reference while the completing thread was
+	// still inside. Resume() (use-after-free), and is_ready() used to read the
+	// result state without synchronization. This test drives exactly that
+	// scenario. The races themselves are caught by running it under
+	// Thread/AddressSanitizer, which is done out-of-band / in sanitizer CI runs.
 	constexpr int ITERATIONS = 64;
 
-	// Waited-on tasks: this thread polls is_ready() (a cross-thread state read),
+	// Waited-on tasks. This thread polls is_ready() (a cross-thread state read),
 	// reads the value, then immediately destroys its task reference - racing the
 	// worker thread's final-suspend bookkeeping.
 	for (int i = 0; i < ITERATIONS; i++)
