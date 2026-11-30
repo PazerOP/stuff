@@ -58,15 +58,18 @@ TEST_CASE("source_location - invalid format specs", "[source_location][format]")
 {
 	const mh::source_location loc = MH_SOURCE_LOCATION_CURRENT();
 
-	// 'p' and 'P' are mutually exclusive
-	CHECK_THROWS_AS(mh::format("{:pP}", loc), mh::format_error);
-	CHECK_THROWS_AS(mh::format("{:Pp}", loc), mh::format_error);
+	// An invalid spec in a literal format string is a compile error. These
+	// wrap the spec in mh::runtime to keep the rejection a runtime
+	// format_error. This is what a spec only known at runtime gets. 'p' and
+	// 'P' are mutually exclusive
+	CHECK_THROWS_AS(mh::format(mh::runtime("{:pP}"), loc), mh::format_error);
+	CHECK_THROWS_AS(mh::format(mh::runtime("{:Pp}"), loc), mh::format_error);
 
 	// unknown presentation character
-	CHECK_THROWS_AS(mh::format("{:z}", loc), mh::format_error);
+	CHECK_THROWS_AS(mh::format(mh::runtime("{:z}"), loc), mh::format_error);
 
 	// unterminated format spec
-	CHECK_THROWS_AS(mh::format("{:p", loc), mh::format_error);
+	CHECK_THROWS_AS(mh::format(mh::runtime("{:p"), loc), mh::format_error);
 }
 
 #endif // MH_FORMATTER != MH_FORMATTER_NONE

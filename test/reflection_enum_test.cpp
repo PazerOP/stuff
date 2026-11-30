@@ -187,15 +187,18 @@ TEST_CASE("enum reflection - enum_fmt formatter", "[reflection][enum][format]")
 
 TEST_CASE("enum reflection - enum_fmt formatter rejects invalid specs", "[reflection][enum][format]")
 {
-	// 't' and 'T' are mutually exclusive
-	CHECK_THROWS_AS(mh::format("{:tT}", mh::enum_fmt(sound::beep)), mh::format_error);
-	CHECK_THROWS_AS(mh::format("{:Tt}", mh::enum_fmt(sound::beep)), mh::format_error);
+	// An invalid spec in a literal format string is a compile error. These
+	// wrap the spec in mh::runtime to keep the rejection a runtime
+	// format_error. This is what a spec only known at runtime gets. 't' and
+	// 'T' are mutually exclusive
+	CHECK_THROWS_AS(mh::format(mh::runtime("{:tT}"), mh::enum_fmt(sound::beep)), mh::format_error);
+	CHECK_THROWS_AS(mh::format(mh::runtime("{:Tt}"), mh::enum_fmt(sound::beep)), mh::format_error);
 
 	// unknown presentation character
-	CHECK_THROWS_AS(mh::format("{:q}", mh::enum_fmt(sound::beep)), mh::format_error);
+	CHECK_THROWS_AS(mh::format(mh::runtime("{:q}"), mh::enum_fmt(sound::beep)), mh::format_error);
 
 	// unterminated format spec
-	CHECK_THROWS_AS(mh::format("{:t", mh::enum_fmt(sound::beep)), mh::format_error);
+	CHECK_THROWS_AS(mh::format(mh::runtime("{:t"), mh::enum_fmt(sound::beep)), mh::format_error);
 }
 
 // Recorded as an open question for the maintainer.
