@@ -144,11 +144,14 @@ TEST_CASE("error_code formatter rejects invalid specs", "[text][format]")
 {
 	const std::error_code ec(ENOENT, std::generic_category());
 
-	// unknown presentation character
-	CHECK_THROWS_AS(mh::format("{:z}", ec), mh::format_error);
+	// An invalid spec in a literal format string is a compile error. These
+	// wrap the spec in mh::runtime to keep the rejection a runtime
+	// format_error. This is what a spec only known at runtime gets. unknown
+	// presentation character
+	CHECK_THROWS_AS(mh::format(mh::runtime("{:z}"), ec), mh::format_error);
 
 	// unterminated format spec
-	CHECK_THROWS_AS(mh::format("{:m", ec), mh::format_error);
+	CHECK_THROWS_AS(mh::format(mh::runtime("{:m"), ec), mh::format_error);
 }
 
 namespace
