@@ -116,6 +116,7 @@ mh_test(synchronization_semaphore_test)
 mh_test(types_enum_class_bit_ops_test)
 mh_test(types_test)
 mh_test(utility_test)
+mh_test(variadic_helpers_test)
 mh_test(variant_test)
 
 # text_format_test gets a second, test-case-free translation unit. Formatting a
