@@ -25,17 +25,18 @@ TEST_CASE("http client - API surface", "[http]")
 	CHECK(resp.status.value == 200);
 	CHECK(resp.body == "ok");
 
-#ifdef MH_COMPILE_LIBRARY
-	// In compiled mode the definition lives in the library: odr-use the function
-	// so a missing/mis-declared symbol becomes a link error here.
+#if defined(MH_COMPILE_LIBRARY) && defined(MH_STUFF_HAS_CURL)
+	// In compiled mode with CURL enabled, the definition lives in the library:
+	// odr-use the function so a missing/mis-declared symbol becomes a link error here.
 	auto* fn = &mh::http::get;
 	CHECK(fn != nullptr);
 #endif
 }
 
-// The runtime tests need the compiled-library definitions (cpp/src only builds
-// in MH_COMPILE_LIBRARY mode) and a POSIX socket API for the loopback server.
-#if defined(MH_COMPILE_LIBRARY) && defined(__unix__)
+// The runtime tests need the compiled-library CURL definitions (cpp/src/http/client.cpp
+// only builds when MH_COMPILE_LIBRARY and MH_STUFF_HAS_CURL are active) and a POSIX socket
+// API for the loopback server.
+#if defined(MH_COMPILE_LIBRARY) && defined(MH_STUFF_HAS_CURL) && defined(__unix__)
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -371,4 +372,4 @@ TEST_CASE("http get - coroutine error propagation", "[http]")
 	REQUIRE_THROWS_WITH(task.get(), Catch::Matchers::StartsWith("HTTP request failed: "));
 }
 
-#endif // defined(MH_COMPILE_LIBRARY) && defined(__unix__)
+#endif // defined(MH_COMPILE_LIBRARY) && defined(MH_STUFF_HAS_CURL) && defined(__unix__)

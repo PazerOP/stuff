@@ -23,6 +23,9 @@ if (MH_STUFF_BUILD_SHARED_LIBS)
 endif()
 
 option(MH_STUFF_COMPILE_LIBRARY "True to compile some code into to a static library for less overhead" ON)
+set(MH_STUFF_ENABLE_CURL "AUTO" CACHE STRING "Enable libcurl-backed mh::http client in compiled library mode (AUTO, ON, OFF)")
+set_property(CACHE MH_STUFF_ENABLE_CURL PROPERTY STRINGS AUTO ON OFF)
+
 if (MH_STUFF_COMPILE_LIBRARY)
 	set(MH_PUBLIC_OR_INTERFACE "PUBLIC")
 	set(MH_INTERFACE_OR_EMPTY "")
@@ -41,17 +44,42 @@ add_library(${PROJECT_NAME} ${MH_INTERFACE_OR_EMPTY}
 )
 add_library(mh::stuff ALIAS ${PROJECT_NAME})
 
+set(MH_STUFF_USE_CURL FALSE)
 if (MH_STUFF_COMPILE_LIBRARY)
-	find_package(CURL REQUIRED)
+	string(TOUPPER "${MH_STUFF_ENABLE_CURL}" _MH_STUFF_ENABLE_CURL_UPPER)
+	if (_MH_STUFF_ENABLE_CURL_UPPER STREQUAL "AUTO")
+		find_package(CURL QUIET)
+		if (CURL_FOUND)
+			set(MH_STUFF_USE_CURL TRUE)
+			message(STATUS "CURL found: building mh-stuff with mh::http client")
+		else()
+			message(STATUS "CURL not found: building mh-stuff without mh::http client (set MH_STUFF_ENABLE_CURL=ON to require it)")
+		endif()
+	elseif (_MH_STUFF_ENABLE_CURL_UPPER MATCHES "^(ON|TRUE|1|YES)$")
+		find_package(CURL REQUIRED)
+		set(MH_STUFF_USE_CURL TRUE)
+	elseif (_MH_STUFF_ENABLE_CURL_UPPER MATCHES "^(OFF|FALSE|0|NO)$")
+		message(STATUS "MH_STUFF_ENABLE_CURL=OFF: building mh-stuff without mh::http client")
+	else()
+		message(FATAL_ERROR "Invalid MH_STUFF_ENABLE_CURL value '${MH_STUFF_ENABLE_CURL}' (expected AUTO, ON, or OFF)")
+	endif()
 
 	file(GLOB_RECURSE MH_SOURCE_FILES CONFIGURE_DEPENDS
 		"cpp/src/*.cpp"
 	)
+	if (NOT MH_STUFF_USE_CURL)
+		list(FILTER MH_SOURCE_FILES EXCLUDE REGEX "/cpp/src/http/client\\.cpp$")
+	endif()
 	target_sources(${PROJECT_NAME} PRIVATE
 		${MH_SOURCE_FILES}
 	)
 
-	target_link_libraries(${PROJECT_NAME} PRIVATE CURL::libcurl)
+	if (MH_STUFF_USE_CURL)
+		target_link_libraries(${PROJECT_NAME} PRIVATE CURL::libcurl)
+		target_compile_definitions(${PROJECT_NAME} ${MH_PUBLIC_OR_INTERFACE}
+			"MH_STUFF_HAS_CURL=1"
+		)
+	endif()
 
 	target_compile_definitions(${PROJECT_NAME} ${MH_PUBLIC_OR_INTERFACE}
 		"MH_COMPILE_LIBRARY"
@@ -200,12 +228,13 @@ if (BUILD_TESTING)
 	add_subdirectory("test")
 endif()
 
-# The compiled library's exported link interface references CURL::libcurl
-# ($<LINK_ONLY:...>). The installed package config must find_dependency(CURL) or
-# consumer find_package(mh-stuff) fails at generate time. Plain variable, not a
-# genexp: configure_package_config_file cannot evaluate generator expressions.
-if (MH_STUFF_COMPILE_LIBRARY)
-	set(MH_STUFF_INSTALL_DEPS CURL)
+# When CURL is enabled, the compiled library's exported link interface references
+# CURL::libcurl ($<LINK_ONLY:...>), so the installed package config must
+# find_dependency(CURL). Plain variable, not a genexp: configure_package_config_file
+# cannot evaluate generator expressions.
+set(MH_STUFF_INSTALL_DEPS)
+if (MH_STUFF_USE_CURL)
+	list(APPEND MH_STUFF_INSTALL_DEPS CURL)
 endif()
 if (MH_STUFF_USE_FMT)
 	list(APPEND MH_STUFF_INSTALL_DEPS fmt)
