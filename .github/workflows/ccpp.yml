@@ -146,15 +146,64 @@ jobs:
         ctest --version
         ctest --output-on-failure
 
+  build-linux-no-curl:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install compilers and tools (without libcurl)
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y g++-13 ninja-build
+        sudo apt-get remove -y libcurl4-openssl-dev || true
+
+    - name: Verify compiled library builds, installs, and passes tests without libcurl (AUTO)
+      env:
+        CXX: g++-13
+        CXXFLAGS: -Wall -Wpedantic -Wextra -Werror
+        CPM_SOURCE_CACHE: ${{ runner.temp }}/cpm-cache
+      run: |
+        cmake -B build-auto -G Ninja -DMH_STUFF_COMPILE_LIBRARY=ON -DCMAKE_INSTALL_PREFIX="${{ runner.temp }}/install-auto"
+        cmake --build build-auto
+        ctest --test-dir build-auto --output-on-failure --parallel "$(nproc)"
+        cmake --install build-auto
+        if grep -i "CURL" "${{ runner.temp }}/install-auto/share/mh-stuff/mh-stuff-config.cmake"; then
+          echo "Unexpected CURL dependency in installed mh-stuff-config.cmake"
+          exit 1
+        fi
+
+    - name: Verify MH_STUFF_ENABLE_CURL=OFF works in compiled library mode
+      env:
+        CXX: g++-13
+        CXXFLAGS: -Wall -Wpedantic -Wextra -Werror
+        CPM_SOURCE_CACHE: ${{ runner.temp }}/cpm-cache
+      run: |
+        cmake -B build-off -G Ninja -DMH_STUFF_COMPILE_LIBRARY=ON -DMH_STUFF_ENABLE_CURL=OFF
+        cmake --build build-off
+        ctest --test-dir build-off --output-on-failure --parallel "$(nproc)"
+
+    - name: Verify MH_STUFF_ENABLE_CURL=ON fails when libcurl is missing
+      env:
+        CXX: g++-13
+      run: |
+        if cmake -B build-req -G Ninja -DMH_STUFF_COMPILE_LIBRARY=ON -DMH_STUFF_ENABLE_CURL=ON; then
+          echo "Expected configure to fail when MH_STUFF_ENABLE_CURL=ON without libcurl"
+          exit 1
+        fi
+
   all-checks-passed:
     if: always()
-    needs: [build-linux, sanitizers]
+    needs: [build-linux, build-linux-no-curl, sanitizers]
     runs-on: ubuntu-latest
     steps:
     - name: Verify all checks passed
       run: |
         if [[ "${{ needs.build-linux.result }}" != "success" ]]; then
           echo "build-linux failed: ${{ needs.build-linux.result }}"
+          exit 1
+        fi
+        if [[ "${{ needs.build-linux-no-curl.result }}" != "success" ]]; then
+          echo "build-linux-no-curl failed: ${{ needs.build-linux-no-curl.result }}"
           exit 1
         fi
         if [[ "${{ needs.sanitizers.result }}" != "success" ]]; then

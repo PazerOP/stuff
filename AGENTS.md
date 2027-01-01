@@ -50,6 +50,7 @@ cd build && ctest --output-on-failure
 
 - `MH_STUFF_BUILD_SHARED_LIBS=ON/OFF` - Build as shared library instead of static
 - `MH_STUFF_COMPILE_LIBRARY=ON/OFF` - Compile implementations vs header-only mode
+- `MH_STUFF_ENABLE_CURL=AUTO/ON/OFF` - Enable optional libcurl-backed `mh::http` client in compiled mode (defaults to `AUTO`)
 - `BUILD_TESTING=ON/OFF` - Enable/disable test compilation
 
 ## Architecture Overview
